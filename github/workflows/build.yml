@@ -1,1 +1,35 @@
+name: Build RISE APK
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q rise_phase1-2_source.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Build
+        working-directory: rise
+        run: |
+          mkdir /tmp/keep
+          cp -r lib assets pubspec.yaml analysis_options.yaml /tmp/keep/
+          flutter create . --platforms=android --org com.rise --project-name rise
+          rm -rf lib assets
+          cp -r /tmp/keep/lib /tmp/keep/assets .
+          cp /tmp/keep/pubspec.yaml /tmp/keep/analysis_options.yaml .
+          flutter pub get
+          flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rise-apk
+          path: rise/build/app/outputs/flutter-apk/app-release.apk
